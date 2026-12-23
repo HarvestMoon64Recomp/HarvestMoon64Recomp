@@ -1,7 +1,6 @@
 #include "patches.h"
 
 extern volatile u8 stepMainLoop;
-extern volatile u16 engineStateFlags;
 extern volatile u32 nuGfxTaskSpool;
 extern volatile u8 frameCount;
 extern volatile u8 frameRate;
@@ -26,29 +25,10 @@ RECOMP_PATCH void nuGfxTaskAllEndWait(void) {
 }
 
 RECOMP_PATCH void func_80026284(void) {
-    u32 count = 1;
-
-    goto loop_end;
-
-    while (!(engineStateFlags & 2)) {
-        u16 counter = 1;
-        u16 current_count;
-
-        if (count != 0) {
-            do {
-                stepMainLoop = FALSE;
-
-                while (stepMainLoop == FALSE) {
-                    yield_self_1ms();
-                }
-
-                current_count = counter;
-                counter++;
-            } while (current_count < count);
-        }
-
-loop_end:
-        ;
+    // @recomp Get rid of the 60 frame delay at the beginning of the game.
+    stepMainLoop = FALSE;
+    while (stepMainLoop == FALSE) {
+        yield_self_1ms();
     }
 }
 
