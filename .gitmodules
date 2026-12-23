@@ -6,7 +6,7 @@
 	url = https://github.com/rt64/rt64
 [submodule "lib/RecompFrontend"]
 	path = lib/RecompFrontend
-	url = https://github.com/N64Recomp/RecompFrontend
+	url = https://github.com/Smash64Recomp/RecompFrontend
 [submodule "HarvestMoon64RecompSyms"]
 	path = HarvestMoon64RecompSyms
 	url = https://github.com/HarvestMoon64Recomp/HarvestMoon64RecompSyms

@@ -370,6 +370,7 @@ gpr get_entrypoint_address();
 // array of supported GameEntry objects
 std::vector<recomp::GameEntry> supported_games = {
     {
+        .discovery_url = "https://thunderstore.io/c/harvest-moon-64-recompiled/api/v1/package-listing-index/",
         .rom_hash = 0x68b2c3755c527305ULL,
         .internal_name = "Harvest Moon 64",
         .display_name = "Harvest Moon 64",
