@@ -5,6 +5,7 @@
 #include "system/mapController.h"
 #include "system/sceneGraph.h"
 #include "system/sprite.h"
+#include "transform_ids.h"
 
 // @recomp Disabling tile culling makes every tile render each frame, and grid-scan emission (see
 // buildMapDisplayList) reloads textures more often than texture-batched emission, so these buffers
@@ -108,18 +109,17 @@ RECOMP_PATCH Gfx* buildMapDisplayList(Gfx* dl, MainMap* map, u16 startingVertex)
     Gfx* dlEnd = &hm64_bigMapDisplayList[gGraphicsBufferIndex][HM64_BIG_MAP_DL_SIZE];
     u32 gridIndex;
     u16 lastTexSlot = 0xFFFF;
-    u32 matrixGroupId = 0x484D6400 + (u32)(map - mainMap);
+    u32 matrixGroupId = MAP_TRANSFORM_ID_START + (u32)(map - mainMap);
 
     map->mapState.renderedVertexCount = 0;
     map->mapState.startingVertex = startingVertex;
 
     // @recomp Interpolate map's transforms but not the vertices
-    gEXMatrixGroupColor(dl, matrixGroupId, G_EX_INTERPOLATE_DECOMPOSE, G_EX_PUSH, G_MTX_MODELVIEW,
+    gEXMatrixGroupColor(dl++, matrixGroupId, G_EX_INTERPOLATE_DECOMPOSE, G_EX_PUSH, G_MTX_MODELVIEW,
         G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, // position, rotation, scale
         G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, // skew, perspective
         G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, // vertices, tiles
         G_EX_ORDER_AUTO, G_EX_EDIT_NONE, G_EX_ASPECT_AUTO, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_INTERPOLATE);
-    dl += 2;
 
     gDPSetCombineMode(dl++, G_CC_MODULATEIA, G_CC_MODULATEIA);
     gDPSetRenderMode(dl++, G_RM_RA_ZB_OPA_SURF, G_RM_RA_ZB_OPA_SURF2);
@@ -199,20 +199,19 @@ RECOMP_PATCH Gfx* renderGroundObject(Gfx* dl, MainMap* map, GroundObjectBitmap* 
     }
 
     if (gridIndex != 0xFFFF) {
-        u32 matrixGroupId = 0x484E4000 +
+        u32 matrixGroupId = GROUND_OBJECT_TRANSFORM_ID_START +
                             (u32)(map - mainMap) * 512 + gridIndex;
         hm64_groundObjectNextGrid[typeIndex] = map->groundObjects.nextGridToSpriteIndex[gridIndex];
         // @recomp Objects also carry camera motion in their individual transforms.
-        gEXMatrixGroupColor(dl, matrixGroupId, G_EX_INTERPOLATE_DECOMPOSE, G_EX_PUSH, G_MTX_MODELVIEW,
+        gEXMatrixGroupColor(dl++, matrixGroupId, G_EX_INTERPOLATE_DECOMPOSE, G_EX_PUSH, G_MTX_MODELVIEW,
             G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, // position, rotation, scale
             G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, // skew, perspective
             G_EX_COMPONENT_SKIP, G_EX_COMPONENT_INTERPOLATE, // vertices, tiles
             G_EX_ORDER_AUTO, G_EX_EDIT_NONE, G_EX_ASPECT_AUTO, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_INTERPOLATE);
     } else {
         hm64_groundObjectNextGrid[typeIndex] = 0xFFFF;
-        gEXMatrixGroupNoInterpolate(dl, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_EDIT_NONE);
+        gEXMatrixGroupNoInterpolate(dl++, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_EDIT_NONE);
     }
-    dl += 2;
 
     setupBitmapVertices(groundObjectVertices[gGraphicsBufferIndex][vtxIndex],
         bitmap->width,

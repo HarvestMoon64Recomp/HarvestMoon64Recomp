@@ -5,6 +5,9 @@
 #include "system/map.h"
 #include "system/sceneGraph.h"
 #include "system/sprite.h"
+#include "assetIndices/sprites.h"
+#include "mainLoop.h"
+#include "transform_ids.h"
 
 // @recomp increase sprite display list and vertex buffer sizes to prevent overflowing
 #define HM64_BIG_SPRITE_DL_SIZE                    0x2000
@@ -26,7 +29,6 @@ static Gfx hm64_bigSpriteDisplayList[2][HM64_BIG_SPRITE_DL_SIZE];
 static Vtx hm64_bigBitmapVertices[2][HM64_BIG_BITMAP_VERTEX_SLOTS][4];
 static f32 hm64_bitmapWidescreenOverlapX[HM64_MAX_BITMAPS];
 static u32 hm64_bitmapMatrixGroupId[HM64_MAX_BITMAPS];
-static u8 hm64_bitmapNoInterpolate[HM64_MAX_BITMAPS];
 
 extern volatile u32 gGraphicsBufferIndex;
 extern volatile u16 gCutsceneIndex;
@@ -58,8 +60,6 @@ RECOMP_PATCH void initializeBitmaps(void) {
         hm64_bitmaps[i].rgba.b = 255.0f;
         hm64_bitmaps[i].rgba.a = 255.0f;
         hm64_bitmapWidescreenOverlapX[i] = 0.0f;
-        hm64_bitmapMatrixGroupId[i] = 0;
-        hm64_bitmapNoInterpolate[i] = FALSE;
     }
 
     bitmapCounter = 0;
@@ -73,8 +73,6 @@ RECOMP_PATCH void resetBitmaps(void) {
     for (i = 0; i < HM64_MAX_BITMAPS; i++) {
         hm64_bitmaps[i].flags = 0;
         hm64_bitmapWidescreenOverlapX[i] = 0.0f;
-        hm64_bitmapMatrixGroupId[i] = 0;
-        hm64_bitmapNoInterpolate[i] = FALSE;
     }
 }
 
@@ -86,6 +84,7 @@ RECOMP_PATCH u16 setBitmap(u8* timg, u16* pal, u16 flags) {
         hm64_bitmaps[bitmapCounter].renderingFlags = 0;
         hm64_bitmaps[bitmapCounter].timg = timg;
         hm64_bitmaps[bitmapCounter].pal = pal;
+        hm64_bitmapMatrixGroupId[bitmapCounter] = G_EX_ID_AUTO;
         bitmapCounter++;
     } else {
         bitmapIndex = 0xFFFF;
@@ -286,12 +285,10 @@ RECOMP_PATCH void setBitmapFromSpriteObject(u16 spriteIndex, AnimationFrameMetad
             break;
         }
 
-        if (spriteIndex != HM64_CHECKERBOARD_BACKGROUND_SPRITE) {
-            // 0x484D7300: global-sprite interpolation IDs, with 256 bitmap slots per sprite.
-            hm64_bitmapMatrixGroupId[bitmapIndex] = 0x484D7300 + ((u32)spriteIndex << 8) + i;
-        }
+        // @recomp Don't interpolate bitmaps.
+        hm64_bitmapMatrixGroupId[bitmapIndex] = spriteIndex == HM64_CHECKERBOARD_BACKGROUND_SPRITE ?
+            G_EX_ID_IGNORE : SPRITE_TRANSFORM_ID(spriteIndex, i);
 
-        // @recomp don't interpolate bitmaps.
         hm64_bitmaps[bitmapIndex].flags |= (globalSprites[spriteIndex].stateFlags & HM64_WIDESCREEN_FLAGS);
         if ((gCutsceneIndex == HM64_ELLEN_DEATH_CUTSCENE) &&
             (spriteIndex == HM64_ELLEN_DEATH_WHITE_FADE_SPRITE)) {
@@ -304,8 +301,6 @@ RECOMP_PATCH void setBitmapFromSpriteObject(u16 spriteIndex, AnimationFrameMetad
         } else {
             hm64_bitmapWidescreenOverlapX[bitmapIndex] = 0.0f;
         }
-        hm64_bitmapNoInterpolate[bitmapIndex] = (spriteIndex == HM64_CHECKERBOARD_BACKGROUND_SPRITE) ||
-            ((globalSprites[spriteIndex].stateFlags & SPRITE_NO_TRANSFORM) != 0);
         setBitmapViewSpacePosition(bitmapIndex, globalSprites[spriteIndex].viewSpacePosition.x, globalSprites[spriteIndex].viewSpacePosition.y, globalSprites[spriteIndex].viewSpacePosition.z);
         setBitmapScale(bitmapIndex, globalSprites[spriteIndex].scale.x, globalSprites[spriteIndex].scale.y, globalSprites[spriteIndex].scale.z);
         setBitmapRotation(bitmapIndex, globalSprites[spriteIndex].rotation.x, globalSprites[spriteIndex].rotation.y, globalSprites[spriteIndex].rotation.z);
@@ -338,7 +333,6 @@ RECOMP_PATCH Gfx* generateBitmapDisplayList(Gfx* dl, BitmapObject* bitmap, u16 s
     s16 overlapOffset;
     u32 bitmapIndex;
     u32 matrixGroupId;
-    bool noInterpolate;
     f32 copyOffsetFloat;
     f32 widescreenOverlapX;
     bool drawLeftCopy;
@@ -399,21 +393,28 @@ RECOMP_PATCH Gfx* generateBitmapDisplayList(Gfx* dl, BitmapObject* bitmap, u16 s
     }
 
     bitmapIndex = (u32)(bitmap - hm64_bitmaps);
-    matrixGroupId = (bitmapIndex < HM64_MAX_BITMAPS) ? hm64_bitmapMatrixGroupId[bitmapIndex] : 0;
-    noInterpolate = (bitmapIndex < HM64_MAX_BITMAPS) && hm64_bitmapNoInterpolate[bitmapIndex];
-    if (noInterpolate && !matrixGroupId) {
-        // @recomp avoid RT64 blending new checkerboard menu backgrounds.
-        gEXMatrixGroupNoInterpolate(dl, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_EDIT_NONE);
-        dl += 2;
-    } else if (matrixGroupId) {
-        u32 component = noInterpolate ? G_EX_COMPONENT_SKIP : G_EX_COMPONENT_INTERPOLATE;
-        gEXMatrixGroupColor(dl, matrixGroupId, G_EX_INTERPOLATE_DECOMPOSE, G_EX_PUSH, G_MTX_MODELVIEW,
-            component, component, component, // position, rotation, scale
-            component, component, // skew, perspective
-            G_EX_COMPONENT_SKIP, component, // vertices, tiles
+    matrixGroupId = (bitmapIndex < HM64_MAX_BITMAPS) ? hm64_bitmapMatrixGroupId[bitmapIndex] : G_EX_ID_AUTO;
+    if (matrixGroupId == G_EX_ID_IGNORE) {
+        gEXMatrixGroupNoInterpolate(dl++, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_EDIT_NONE);
+    } else if (mainLoopCallbackCurrentIndex == TITLE_SCREEN &&
+               matrixGroupId >= SPRITE_TRANSFORM_ID(PUSH_THE_START_SIGN_1, 0) &&
+               matrixGroupId < SPRITE_TRANSFORM_ID(CLOUD_2_2 + 1, 0)) {
+        // @recomp Interpolate title scrolling on the title.
+        gEXMatrixGroupColor(dl++, matrixGroupId, G_EX_INTERPOLATE_DECOMPOSE, G_EX_PUSH, G_MTX_MODELVIEW,
+            matrixGroupId >= SPRITE_TRANSFORM_ID(CLOUD_2_1, 0) ? G_EX_COMPONENT_AUTO : G_EX_COMPONENT_INTERPOLATE,
+            G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP,
+            G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP,
+            G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP,
+            G_EX_ORDER_LINEAR, G_EX_EDIT_NONE, G_EX_ASPECT_AUTO, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP,
+            G_EX_COMPONENT_INTERPOLATE);
+    } else if (matrixGroupId != G_EX_ID_AUTO) {
+        u32 component = (bitmap->flags & SCENE_NODE_TRANSFORM_EXEMPT) ? G_EX_COMPONENT_SKIP : G_EX_COMPONENT_INTERPOLATE;
+        gEXMatrixGroupColor(dl++, matrixGroupId, G_EX_INTERPOLATE_DECOMPOSE, G_EX_PUSH, G_MTX_MODELVIEW,
+            component, component, component,
+            component, component,
+            G_EX_COMPONENT_SKIP, component,
             G_EX_ORDER_AUTO, G_EX_EDIT_NONE, G_EX_ASPECT_AUTO, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP,
             G_EX_COMPONENT_INTERPOLATE);
-        dl += 2;
     }
 
     remainingSize = bitmap->height;
@@ -488,7 +489,7 @@ RECOMP_PATCH Gfx* generateBitmapDisplayList(Gfx* dl, BitmapObject* bitmap, u16 s
         gDPPipeSync(dl++);
     } while (remainingSize);
 
-    if (noInterpolate || matrixGroupId) {
+    if (matrixGroupId != G_EX_ID_AUTO) {
         gEXPopMatrixGroup(dl++, G_MTX_MODELVIEW);
     }
 
@@ -543,8 +544,6 @@ RECOMP_PATCH void updateBitmaps(void) {
 
             spriteNumber += hm64_bitmaps[i].vtxIndex;
             hm64_bitmaps[i].flags &= ~BITMAP_ACTIVE;
-            hm64_bitmapMatrixGroupId[i] = 0;
-            hm64_bitmapNoInterpolate[i] = FALSE;
 
             if ((dl - hm64_bigSpriteDisplayList[gGraphicsBufferIndex]) >= (HM64_BIG_SPRITE_DL_SIZE - 16)) {
                 break;
@@ -692,7 +691,7 @@ RECOMP_PATCH void setupCoreMapObjectSprites(MainMap* mainMap) {
                 // 0x484D6F00: scenery interpolation IDs, combined with the map texture
                 // address, object type, and instance to distinguish each bitmap.
                 hm64_bitmapMatrixGroupId[bitmapIndex] =
-                    (0x484D6F00 ^ ((u32)mainMap->coreMapObjectsTextures & 0x00FFFF00)) +
+                    (CORE_MAP_OBJECT_TRANSFORM_ID_START ^ ((u32)mainMap->coreMapObjectsTextures & 0x00FFFF00)) +
                     (((u32)i) << 8) + j;
 
                 setBitmapViewSpacePosition(bitmapIndex, xPosition, yPosition, zPosition);
