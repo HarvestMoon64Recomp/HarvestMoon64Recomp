@@ -114,11 +114,11 @@ RECOMP_PATCH Gfx* buildMapDisplayList(Gfx* dl, MainMap* map, u16 startingVertex)
     map->mapState.startingVertex = startingVertex;
 
     // @recomp Interpolate map's transforms but not the vertices
-    gEXMatrixGroupDecomposed(dl, matrixGroupId, G_EX_PUSH, G_MTX_MODELVIEW,
+    gEXMatrixGroupColor(dl, matrixGroupId, G_EX_INTERPOLATE_DECOMPOSE, G_EX_PUSH, G_MTX_MODELVIEW,
         G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, // position, rotation, scale
         G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, // skew, perspective
         G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, // vertices, tiles
-        G_EX_ORDER_AUTO, G_EX_EDIT_NONE, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP);
+        G_EX_ORDER_AUTO, G_EX_EDIT_NONE, G_EX_ASPECT_AUTO, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_INTERPOLATE);
     dl += 2;
 
     gDPSetCombineMode(dl++, G_CC_MODULATEIA, G_CC_MODULATEIA);
@@ -203,11 +203,11 @@ RECOMP_PATCH Gfx* renderGroundObject(Gfx* dl, MainMap* map, GroundObjectBitmap* 
                             (u32)(map - mainMap) * 512 + gridIndex;
         hm64_groundObjectNextGrid[typeIndex] = map->groundObjects.nextGridToSpriteIndex[gridIndex];
         // @recomp Objects also carry camera motion in their individual transforms.
-        gEXMatrixGroupDecomposed(dl, matrixGroupId, G_EX_PUSH, G_MTX_MODELVIEW,
+        gEXMatrixGroupColor(dl, matrixGroupId, G_EX_INTERPOLATE_DECOMPOSE, G_EX_PUSH, G_MTX_MODELVIEW,
             G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, // position, rotation, scale
             G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, // skew, perspective
             G_EX_COMPONENT_SKIP, G_EX_COMPONENT_INTERPOLATE, // vertices, tiles
-            G_EX_ORDER_AUTO, G_EX_EDIT_NONE, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP);
+            G_EX_ORDER_AUTO, G_EX_EDIT_NONE, G_EX_ASPECT_AUTO, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_INTERPOLATE);
     } else {
         hm64_groundObjectNextGrid[typeIndex] = 0xFFFF;
         gEXMatrixGroupNoInterpolate(dl, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_EDIT_NONE);

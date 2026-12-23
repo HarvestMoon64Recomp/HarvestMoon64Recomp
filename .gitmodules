@@ -3,7 +3,8 @@
 	url = https://github.com/N64Recomp/N64ModernRuntime
 [submodule "lib/rt64"]
 	path = lib/rt64
-	url = https://github.com/rt64/rt64
+	url = https://github.com/SrBananaMan/rt64.git
+	branch = color-interp
 [submodule "lib/RecompFrontend"]
 	path = lib/RecompFrontend
 	url = https://github.com/Smash64Recomp/RecompFrontend

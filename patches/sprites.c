@@ -286,7 +286,7 @@ RECOMP_PATCH void setBitmapFromSpriteObject(u16 spriteIndex, AnimationFrameMetad
             break;
         }
 
-        if (!(globalSprites[spriteIndex].stateFlags & SPRITE_NO_TRANSFORM)) {
+        if (spriteIndex != HM64_CHECKERBOARD_BACKGROUND_SPRITE) {
             // 0x484D7300: global-sprite interpolation IDs, with 256 bitmap slots per sprite.
             hm64_bitmapMatrixGroupId[bitmapIndex] = 0x484D7300 + ((u32)spriteIndex << 8) + i;
         }
@@ -401,16 +401,18 @@ RECOMP_PATCH Gfx* generateBitmapDisplayList(Gfx* dl, BitmapObject* bitmap, u16 s
     bitmapIndex = (u32)(bitmap - hm64_bitmaps);
     matrixGroupId = (bitmapIndex < HM64_MAX_BITMAPS) ? hm64_bitmapMatrixGroupId[bitmapIndex] : 0;
     noInterpolate = (bitmapIndex < HM64_MAX_BITMAPS) && hm64_bitmapNoInterpolate[bitmapIndex];
-    if (noInterpolate) {
+    if (noInterpolate && !matrixGroupId) {
         // @recomp avoid RT64 blending new checkerboard menu backgrounds.
         gEXMatrixGroupNoInterpolate(dl, G_EX_PUSH, G_MTX_MODELVIEW, G_EX_EDIT_NONE);
         dl += 2;
     } else if (matrixGroupId) {
-        gEXMatrixGroupDecomposed(dl, matrixGroupId, G_EX_PUSH, G_MTX_MODELVIEW,
-            G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, // position, rotation, scale
-            G_EX_COMPONENT_INTERPOLATE, G_EX_COMPONENT_INTERPOLATE, // skew, perspective
-            G_EX_COMPONENT_SKIP, G_EX_COMPONENT_INTERPOLATE, // vertices, tiles
-            G_EX_ORDER_AUTO, G_EX_EDIT_NONE, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP);
+        u32 component = noInterpolate ? G_EX_COMPONENT_SKIP : G_EX_COMPONENT_INTERPOLATE;
+        gEXMatrixGroupColor(dl, matrixGroupId, G_EX_INTERPOLATE_DECOMPOSE, G_EX_PUSH, G_MTX_MODELVIEW,
+            component, component, component, // position, rotation, scale
+            component, component, // skew, perspective
+            G_EX_COMPONENT_SKIP, component, // vertices, tiles
+            G_EX_ORDER_AUTO, G_EX_EDIT_NONE, G_EX_ASPECT_AUTO, G_EX_COMPONENT_SKIP, G_EX_COMPONENT_SKIP,
+            G_EX_COMPONENT_INTERPOLATE);
         dl += 2;
     }
 

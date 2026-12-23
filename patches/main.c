@@ -21,7 +21,6 @@ extern volatile u8 retraceCount;
 extern OSMesgQueue auDmaMesgQ;
 
 void yield_self_1ms(void);
-void func_80026284(void);
 void func_8004DEC8(void);
 void func_800293B8(void);
 void nuGfxDisplayOn(void);
@@ -53,8 +52,8 @@ RECOMP_PATCH void mainLoop(void) {
     stepMainLoop = FALSE;
     engineStateFlags = 1;
 
-    // Wait 60 frames until engineStateFlags |= 2.
-    func_80026284();
+    // @recomp Skip the startup delay
+    // func_80026284();
 
     // Toggle flags.
     func_8004DEC8();

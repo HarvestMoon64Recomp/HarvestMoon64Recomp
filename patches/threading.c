@@ -24,14 +24,6 @@ RECOMP_PATCH void nuGfxTaskAllEndWait(void) {
     }
 }
 
-RECOMP_PATCH void func_80026284(void) {
-    // @recomp Get rid of the 60 frame delay at the beginning of the game.
-    stepMainLoop = FALSE;
-    while (stepMainLoop == FALSE) {
-        yield_self_1ms();
-    }
-}
-
 RECOMP_PATCH void handleGraphicsUpdate(int pendingGfx) {
     u8 temp;
 
