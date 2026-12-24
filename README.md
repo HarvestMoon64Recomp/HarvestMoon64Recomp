@@ -17,10 +17,9 @@ Join the [N64: Recompiled Community Discord](https://discord.gg/AWZThJ4dPf) to d
   * [High Framerate Support](#high-framerate-support)
   * [Widescreen and Ultrawide Support](#widescreen-and-ultrawide-support)
   * [Mod Support](#mod-support)
-  * [Additional Control Options](#additional-control-options)
+  * [Launch Arguments](#launch-arguments)
   * [Instant Load Times](#instant-load-times)
   * [Linux and Steam Deck Support](#linux-and-steam-deck-support)
-* [Planned Features](#planned-features)
 * [FAQ](#faq)
 * [Known Issues](#known-issues)
 * [Building](#building)
@@ -60,6 +59,12 @@ Many mods are available on the project's Thunderstore page: https://thunderstore
 
 If you're interested in making mods for this project, check out [the mod template](https://github.com/HarvestMoon64Recomp/HM64RecompModTemplate) and [the modding documentation](https://hackmd.io/fMDiGEJ9TBSjomuZZOgzNg). If you're interested in making texture packs, check out [the RT64 documentation](https://github.com/rt64/rt64/blob/main/TEXTURE-PACKS.md).
 
+#### Launch Arguments
+You can use launch arguments to launch directly into the game or specific game mode.
+
+- `--game hm64`
+- `--game-mode <id>`
+
 #### Instant Load Times
 Saving and loading files, going from place to place, and pausing all happen in the blink of an eye thanks to the game running natively on modern hardware.
 
@@ -90,7 +95,6 @@ Yes, if you place a file named `portable.txt` in the same folder as the executab
 ## Building
 Building is not required to play this project, as prebuilt binaries (which do not contain game assets) can be found in the [Releases](https://github.com/HarvestMoon64Recomp/HarvestMoon64Recomp/releases/) section. Instructions on how to build this project can be found in the [BUILDING.md](BUILDING.md) file.
 
-## Libraries Used and Projects Referenced
 ## Libraries Used and Projects Referenced
 * [N64Recomp](https://github.com/N64Recomp/N64Recomp) for statically recompiling the game's code to run natively
 * [RT64](https://github.com/rt64/rt64) for the project's rendering engine

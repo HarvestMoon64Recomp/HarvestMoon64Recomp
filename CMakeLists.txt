@@ -325,7 +325,18 @@ endif()
 set(RECOMP_FRONTEND_N64MODERNRUNTIME_PATH ${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime)
 set(RECOMP_FRONTEND_RT64_PATH ${CMAKE_SOURCE_DIR}/lib/rt64)
 
+if (WIN32)
+    include(${CMAKE_SOURCE_DIR}/cmake/FetchCurl.cmake)
+endif()
+
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/RecompFrontend)
+
+include(${CMAKE_SOURCE_DIR}/cmake/FetchZlib.cmake)
+target_link_libraries(recompui PRIVATE smash64_gzip)
+
+foreach(json_target recompui recompinput HarvestMoon64Recompiled)
+    target_include_directories(${json_target} BEFORE PRIVATE ${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime/thirdparty)
+endforeach()
 
 target_link_libraries(HarvestMoon64Recompiled PRIVATE
     PatchesLib

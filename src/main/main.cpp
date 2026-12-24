@@ -60,7 +60,7 @@
 
 #include "../../lib/rt64/src/contrib/stb/stb_image.h"
 
-const std::string version_string = "1.2.0";
+const std::string version_string = "1.2.3";
 
 template<typename... Ts>
 void exit_error(const char* str, Ts ...args) {
@@ -370,6 +370,7 @@ gpr get_entrypoint_address();
 // array of supported GameEntry objects
 std::vector<recomp::GameEntry> supported_games = {
     {
+        .discovery_url = "https://thunderstore.io/c/harvest-moon-64-recompiled/api/v1/package-listing-index/",
         .rom_hash = 0x68b2c3755c527305ULL,
         .internal_name = "Harvest Moon 64",
         .display_name = "Harvest Moon 64",
@@ -779,18 +780,20 @@ int main(int argc, char** argv) {
     // Register the .rtz texture pack file format with the previous content type as its only allowed content type.
     recomp::mods::register_mod_container_type("rtz", std::vector{ texture_pack_content_type_id }, false);
 
-    recomp::start(
-        project_version,
-        {},
-        rsp_callbacks,
-        renderer_callbacks,
-        audio_callbacks,
-        input_callbacks,
-        gfx_callbacks,
-        thread_callbacks,
-        error_handling_callbacks,
-        threads_callbacks
-    );
+    recomp::start({
+        .argc = argc,
+        .argv = argv,
+        .project_version = project_version,
+        .window_handle = {},
+        .rsp_callbacks = rsp_callbacks,
+        .renderer_callbacks = renderer_callbacks,
+        .audio_callbacks = audio_callbacks,
+        .input_callbacks = input_callbacks,
+        .gfx_callbacks = gfx_callbacks,
+        .events_callbacks = thread_callbacks,
+        .error_handling_callbacks = error_handling_callbacks,
+        .threads_callbacks = threads_callbacks,
+    });
 
     NFD_Quit();
 
