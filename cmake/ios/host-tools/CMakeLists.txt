@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.20)
+project(RecompHostTools LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+
+add_executable(file_to_c "${RT64_SOURCE_DIR}/src/tools/file_to_c/file_to_c.cpp")
+set(SPIRV_CROSS_CLI OFF CACHE BOOL "" FORCE)
+set(SPIRV_CROSS_ENABLE_TESTS OFF CACHE BOOL "" FORCE)
+add_subdirectory("${RT64_SOURCE_DIR}/src/contrib/spirv-cross" spirv-cross EXCLUDE_FROM_ALL)
+add_executable(spirv_cross_msl "${RT64_SOURCE_DIR}/src/tools/spirv_cross_msl/spirv_cross_msl.cpp")
+target_link_libraries(spirv_cross_msl PRIVATE spirv-cross-msl spirv-cross-core)

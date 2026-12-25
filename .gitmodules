@@ -4,7 +4,7 @@
 [submodule "lib/rt64"]
 	path = lib/rt64
 	url = https://github.com/SrBananaMan/rt64.git
-	branch = color-interp
+	branch = ios
 [submodule "lib/RecompFrontend"]
 	path = lib/RecompFrontend
 	url = https://github.com/Smash64Recomp/RecompFrontend

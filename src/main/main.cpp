@@ -8,14 +8,23 @@
 #include <stdexcept>
 #include <cinttypes>
 
+#if !IOS
 #include "nfd.h"
+#endif
 
 #include "ultramodern/ultra64.h"
 #include "ultramodern/ultramodern.hpp"
 #include "ultramodern/config.hpp"
+#if !IOS
 #define SDL_MAIN_HANDLED
-#ifdef _WIN32
+#endif
+#if IOS || defined(_WIN32)
 #include "SDL.h"
+#if IOS
+#include "SDL_syswm.h"
+#include "SDL_metal.h"
+#include "ios.h"
+#endif
 #else
 #include "SDL2/SDL.h"
 #include "SDL2/SDL_syswm.h"
@@ -72,6 +81,10 @@ void exit_error(const char* str, Ts ...args) {
 }
 
 ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
+#if IOS
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "1");
+#endif
     SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0");
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS4_RUMBLE, "1");
@@ -165,7 +178,14 @@ ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::
     flags |= SDL_WINDOW_VULKAN;
 #endif
 
+#if IOS
+    flags |= SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_HIDDEN;
+    SDL_DisplayMode display{};
+    SDL_GetDesktopDisplayMode(0, &display);
+    window = SDL_CreateWindow(" ", 0, 0, std::max(1, display.w), std::max(1, display.h), flags);
+#else
     window = SDL_CreateWindow(" ", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1600, 900,  flags);
+#endif
 
     if (window == nullptr) {
         exit_error("Failed to create window: %s\n", SDL_GetError());
@@ -175,7 +195,11 @@ ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::
 
     SDL_SysWMinfo wmInfo;
     SDL_VERSION(&wmInfo.version);
+#if IOS
+    SDL_ShowWindow(window);
+#else
     SDL_GetWindowWMInfo(window, &wmInfo);
+#endif
 
 #if defined(__linux__)
     // TODO icon
@@ -186,6 +210,9 @@ ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::
     return ultramodern::renderer::WindowHandle{ wmInfo.info.win.window, GetCurrentThreadId() };
 #elif defined(__linux__) || defined(__ANDROID__)
     return ultramodern::renderer::WindowHandle{ window };
+#elif IOS
+    SDL_MetalView view = SDL_Metal_CreateView(window);
+    return ultramodern::renderer::WindowHandle{ wmInfo.info.uikit.window, SDL_Metal_GetLayer(view) };
 #elif defined(__APPLE__)
     SDL_MetalView view = SDL_Metal_CreateView(window);
     return ultramodern::renderer::WindowHandle{ wmInfo.info.cocoa.window,  SDL_Metal_GetLayer(view) };
@@ -668,7 +695,9 @@ int main(int argc, char** argv) {
 #endif
 
     // Initialize native file dialogs.
+#if !IOS
     NFD_Init();
+#endif
 
     // Initialize program settings.
     recompui::programconfig::set_program_name(harvestmoon64::program_name);
@@ -692,7 +721,14 @@ int main(int argc, char** argv) {
     recompui::register_extra_font("Suplexmentary Comic NC.ttf");
 
     // Register configuration path.
-    recomp::register_config_path(recompui::file::get_app_folder_path());
+    const auto config_path = recompui::file::get_app_folder_path();
+#if IOS
+    std::error_code error_code;
+
+    std::filesystem::create_directories(config_path, error_code);
+
+#endif
+    recomp::register_config_path(config_path);
 
     // Register supported games and patches
     for (const auto& game : supported_games) {
@@ -795,7 +831,9 @@ int main(int argc, char** argv) {
         .threads_callbacks = threads_callbacks,
     });
 
+#if !IOS
     NFD_Quit();
+#endif
 
     if (preloaded) {
         release_preload(preload_context);

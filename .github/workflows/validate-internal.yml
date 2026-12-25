@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - main
+      - ios
   pull_request:
     types: [opened, synchronize]
 jobs:

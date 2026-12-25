@@ -411,3 +411,65 @@ jobs:
         with:
           name: HarvestMoon64Recompiled-${{ runner.os }}-${{ matrix.type }}
           path: HarvestMoon64Recompiled.zip
+  build-ios:
+    runs-on: macos-26
+    name: iOS (arm64, Release)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Install iOS build dependencies
+        run: |
+          brew install ninja llvm@19 lld@19
+          if ! xcrun --sdk iphoneos metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+          xcrun --sdk iphoneos metal --version
+      - name: Get extra dependencies
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.HM64_SECRET_REPO }}
+          token: ${{ secrets.HM64_SECRET_PAT }}
+          path: extra
+          persist-credentials: false
+      - name: Build N64Recomp & RSPRecomp
+        run: |
+          git clone https://github.com/Mr-Wiseguy/N64Recomp.git --recurse-submodules N64RecompSource
+          cd N64RecompSource
+          git checkout ${{ inputs.N64RECOMP_COMMIT }}
+          git submodule update --init --recursive
+
+          cmake -DCMAKE_BUILD_TYPE=Release -G Ninja -S . -B cmake-build
+          cmake --build cmake-build --config Release --target N64RecompCLI RSPRecomp -j $(sysctl -n hw.ncpu)
+
+          cp cmake-build/N64Recomp ..
+          cp cmake-build/RSPRecomp ..
+      - name: Run N64Recomp & RSPRecomp
+        run: |
+          cp extra/* .
+          ./N64Recomp hm64.us.toml
+          ./RSPRecomp n_aspMain.toml
+      - name: Build HarvestMoon64Recompiled
+        run: |
+          cmake -S . -B build/ios -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DPATCHES_C_COMPILER="$(brew --prefix llvm@19)/bin/clang" \
+            -DPATCHES_LD="$(brew --prefix lld@19)/bin/ld.lld"
+          cmake --build build/ios --config Release --target HarvestMoon64Recompiled \
+            -j $(sysctl -n hw.ncpu) -- CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Prepare unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/Release/HarvestMoon64Recompiled.app Payload/
+          zip -qry HarvestMoon64Recompiled.ipa Payload
+      - name: Archive HarvestMoon64Recompiled
+        uses: actions/upload-artifact@v4
+        with:
+          name: HarvestMoon64Recompiled-iOS-ARM64-Release
+          path: HarvestMoon64Recompiled.ipa
+          if-no-files-found: error

@@ -66,7 +66,34 @@ cmake --build build-cmake --target HarvestMoon64Recompiled -j$(nproc) --config R
 
 ## 6. Success
 
-Voilà! You should now have a `HarvestMoon64Recompiled` executable in the build directory! If you used Visual Studio this will be `out/build/x64-[Configuration]` and if you used the provided CMake commands then this will be `build-cmake`. You will need to run the executable out of the root folder of this project or copy the assets folder to the build folder to run it.
+Voilï¿½! You should now have a `HarvestMoon64Recompiled` executable in the build directory! If you used Visual Studio this will be `out/build/x64-[Configuration]` and if you used the provided CMake commands then this will be `build-cmake`. You will need to run the executable out of the root folder of this project or copy the assets folder to the build folder to run it.
 
 > [!IMPORTANT]
 > In the game itself, you should be using a standard ROM, not the decompressed one.
+
+IOS
+
+### Dependencies
+
+Use a Mac with Xcode, CMake, and the same host MIPS patch compiler and linker used for the
+desktop build.
+
+
+Make sure to install the metal toolchain:
+```bash
+xcodebuild -downloadComponent MetalToolchain
+```
+
+### Build
+
+```bash
+cmake -S . -B build/ios -G Xcode \
+    -DCMAKE_SYSTEM_NAME=iOS \
+    -DCMAKE_OSX_SYSROOT=iphoneos \
+    -DCMAKE_OSX_ARCHITECTURES=arm64 \
+    -DPATCHES_C_COMPILER=clang-mp-18 \
+    -DPATCHES_LD=ld.lld-mp-18
+open 
+```
+
+Now open the project in Xcode at `build/ios/HarvestMoon64Recompiled.xcodeproj` and build/run it.
