@@ -179,7 +179,7 @@ ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::
 #endif
 
 #if IOS
-    flags |= SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_HIDDEN;
+    flags |= SDL_WINDOW_BORDERLESS | SDL_WINDOW_HIDDEN;
     SDL_DisplayMode display{};
     SDL_GetDesktopDisplayMode(0, &display);
     window = SDL_CreateWindow(" ", 0, 0, std::max(1, display.w), std::max(1, display.h), flags);
