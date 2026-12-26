@@ -196,6 +196,12 @@ ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callbacks_t::
     SDL_SysWMinfo wmInfo;
     SDL_VERSION(&wmInfo.version);
 #if IOS
+    if (!SDL_GetWindowWMInfo(window, &wmInfo)) {
+        exit_error("Failed to get UIKit window: %s\n", SDL_GetError());
+    }
+    if (!attach_ios_window(wmInfo.info.uikit.window)) {
+        exit_error("Failed to attach UIKit window to scene\n");
+    }
     SDL_ShowWindow(window);
 #else
     SDL_GetWindowWMInfo(window, &wmInfo);
