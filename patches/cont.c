@@ -9,6 +9,11 @@ extern u16 buttonRepeatModeTriggerDelayFrames;
 extern OSMesgQueue nuSiMesgQ;
 extern OSContPad nuContData[NU_CONT_MAXCONTROLLERS];
 
+extern volatile u8 stepMainLoop;
+
+// @recomp Presses that no step of the main loop has seen yet.
+static u32 pendingPresses = 0;
+
 
 RECOMP_PATCH u8 nuContInit(void) {
 
@@ -67,7 +72,16 @@ RECOMP_PATCH void readControllerData(void) {
 
     calculateAnalogStickDirection(0);
 
-    controllers[0].buttonPressed = (controllers[0].button ^ controllers[0].buttonHeld) & controllers[0].button;
+    // @recomp After a slow step, several reads run back to back before the next step. Keep a press until
+    // a step has seen it, instead of letting the next read wipe it.
+    pendingPresses |= (controllers[0].button ^ controllers[0].buttonHeld) & controllers[0].button;
+
+    // The last step is done, and the next one starts after this read.
+    if (stepMainLoop == FALSE) {
+        controllers[0].buttonPressed = pendingPresses;
+        pendingPresses = 0;
+    }
+
     controllers[0].buttonReleased = (controllers[0].button ^ controllers[0].buttonHeld) & controllers[0].buttonHeld;
     controllers[0].buttonHeld = controllers[0].button;
 
