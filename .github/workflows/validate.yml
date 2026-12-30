@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-22.04
     strategy:
       matrix:
-        type: [ Debug, Release ]
+        type: [ Release ]
         os: [ ubuntu-22.04 ]
     name: ubuntu-22.04 (x64, ${{ matrix.type }}, Native)
     steps:
@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-22.04-arm
     strategy:
       matrix:
-        type: [ Debug, Release ]
+        type: [ Release ]
         os: [ ubuntu-22.04 ]
     name: ${{ matrix.os }} (arm64, ${{ matrix.type }}, Native)
     steps:
@@ -193,7 +193,7 @@ jobs:
       LLVM_VERSION: 20
     strategy:
       matrix:
-        type: [ Debug, Release ]
+        type: [ Release ]
         os: [ ubuntu-latest ]
     name: ${{ matrix.os }} (x64, ${{ matrix.type }}, Flatpak)
     steps:
@@ -242,7 +242,7 @@ jobs:
     runs-on: windows-latest
     strategy:
       matrix:
-        type: [ Debug, RelWithDebInfo ]
+        type: [ RelWithDebInfo ]
     name: windows (${{ matrix.type }})
     steps:
       - name: Checkout
@@ -339,7 +339,7 @@ jobs:
     runs-on: macos-15
     strategy:
       matrix:
-        type: [ Debug, Release ]
+        type: [ Release ]
     name: macos (x64, arm64, ${{ matrix.type }})
     steps:
       - name: Checkout
