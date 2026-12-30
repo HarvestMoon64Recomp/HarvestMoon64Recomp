@@ -55,7 +55,7 @@ Any aspect ratio is supported, with most effects modded to work correctly in wid
 #### Mod Support
 Install community made mods and texture packs! Mods can change any part of the game, including adding completely new features and content. You can install mods by simply dragging the mod files onto the game window before starting the game or by clicking the **Install Mods** button in the mod menu. Mods can be toggled in the mod menu, and some mods can be configured there as well.
 
-Many mods are available on the project's Thunderstore page: https://thunderstore.io/c/harvest-moon-64-recompiled/. The Thunderstore mod manager/r2modman is not required or supported, so be sure to click the "Manual Download" button when downloading a mod instead of the "Install with Mod Manager" button.
+Many mods are available on the official website: https://hm64recomp.com/mods.
 
 If you're interested in making mods for this project, check out [the mod template](https://github.com/HarvestMoon64Recomp/HM64RecompModTemplate) and [the modding documentation](https://hackmd.io/fMDiGEJ9TBSjomuZZOgzNg). If you're interested in making texture packs, check out [the RT64 documentation](https://github.com/rt64/rt64/blob/main/TEXTURE-PACKS.md).
 

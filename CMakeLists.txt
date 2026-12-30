@@ -331,8 +331,6 @@ endif()
 
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/RecompFrontend)
 
-include(${CMAKE_SOURCE_DIR}/cmake/FetchZlib.cmake)
-target_link_libraries(recompui PRIVATE smash64_gzip)
 
 foreach(json_target recompui recompinput HarvestMoon64Recompiled)
     target_include_directories(${json_target} BEFORE PRIVATE ${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime/thirdparty)
